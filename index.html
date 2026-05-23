@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> J O H A N - Ópera de Patrones</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="tablet-screen">
+        
+        <audio id="main-song" src="marimba.mp3"></audio>
+        <audio id="fx-error" src="error.mp3"></audio>
+
+        <div id="screen-1" class="screen active">
+            <h1 class="main-title">J O H A N </h1>
+            <h1 class="main-title">Opera de Patrones</h1>
+            <p class="subtitle">¡Mira el patrón brillante, escucha y toca!</p>
+            <button class="play-btn" onclick="goToScreen(2)">
+                <i class="fa-solid fa-play"></i>
+            </button>
+        </div>
+
+        <div id="screen-2" class="screen">
+            <h2 class="section-title">¿Cómo vamos a jugar?</h2>
+            <div class="cards-container">
+                <div class="card card-purple">
+                    <i class="fa-solid fa-eye"></i>
+                    <h3>1. Mira</h3>
+                    <p class="card-text">Atento a las ondas de colores que van a brillar.</p>
+                </div>
+                <div class="card card-pink">
+                    <i class="fa-solid fa-ear-listening"></i>
+                    <h3>2. Escucha</h3>
+                    <p class="card-text">Escucha las notas mágicas de la ópera.</p>
+                </div>
+                <div class="card card-cyan">
+                    <i class="fa-solid fa-hand-pointer"></i>
+                    <h3>3. Toca</h3>
+                    <p class="card-text">Presiona las ondas en el mismo orden ¡y gana!</p>
+                </div>
+            </div>
+            <button class="next-btn" onclick="goToScreen(3)">
+                ¡Vamos! <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <div id="screen-3" class="screen">
+            
+            <div class="selector-container">
+                <label for="song-select" class="selector-label"><i class="fa-solid fa-music"></i> Elige tu Ópera:</label>
+                <select id="song-select" onchange="changeMelody()">
+                    <option value="1">Vivaldi</option>
+                    <option value="2">Mozart (Marcha Turca)</option>
+                    <option value="3">Beethoven (Quinta Sinfonía)</option>
+                </select>
+                <button class="action-btn" onclick="startPattern()"><i class="fa-solid fa-wand-magic-sparkles"></i> ¡Mostrar Patrón!</button>
+            </div>
+
+            <div class="game-layout">
+                <div class="image-area">
+                    <img src="img/ninos.webp" alt="Niños jugando" class="children-img" onerror="this.src='https://placehold.co/200x260/1e293b/f8fafc?text=ninos.png'">
+                </div>
+
+                <div class="canvas-container-split">
+                    <div id="wave-block-1" class="wave-row row-purple" onclick="userTouch(1)">
+                        <span class="wave-label"><i class="fa-solid fa-circle"></i> Onda Morada</span>
+                        <div class="wave-display"><div class="wave-line line-purple"></div></div>
+                    </div>
+                    
+                    <div id="wave-block-2" class="wave-row row-pink" onclick="userTouch(2)">
+                        <span class="wave-label"><i class="fa-solid fa-heart"></i> Onda Rosada</span>
+                        <div class="wave-display"><div class="wave-line line-pink"></div></div>
+                    </div>
+                    
+                    <div id="wave-block-3" class="wave-row row-cyan" onclick="userTouch(3)">
+                        <span class="wave-label"><i class="fa-solid fa-star"></i> Onda Azul</span>
+                        <div class="wave-display"><div class="wave-line line-cyan"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="game-status" class="status-banner">¡Elige una melodía y presiona el botón mágico!</div>
+
+            <button class="next-btn btn-reset" onclick="goToScreen(1)">
+                Reiniciar <i class="fa-solid fa-rotate-right"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Patrones de juego para cada opción
+        const melodies = {
+            "1": [1, 2, 3],
+            "2": [2, 1, 3],
+            "3": [3, 2, 1]
+        };
+
+        // Un solo archivo completo por canción
+        const audioTracks = {
+            "1": "marimba.mp3",
+            "2": "marimba1.mp3",
+            "3": "marimba2.mp3"
+        };
+
+        let currentPattern = melodies["1"];
+        let userPattern = [];
+        let isPlayingPattern = false;
+
+        function goToScreen(screenNumber) {
+            stopAllAudio();
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-${screenNumber}`).classList.add('active');
+            
+            if(screenNumber === 3) {
+                changeMelody();
+            }
+        }
+
+        function changeMelody() {
+            stopAllAudio();
+            const select = document.getElementById('song-select');
+            const targetSong = select.value;
+            
+            currentPattern = melodies[targetSong];
+            userPattern = [];
+
+            // Cambia el archivo completo en el reproductor único
+            document.getElementById('main-song').src = audioTracks[targetSong];
+            document.getElementById('main-song').load();
+
+            document.getElementById('game-status').innerText = "¡Canción cargada! Dale a 'Mostrar Patrón'.";
+            document.getElementById('game-status').style.color = "#f8fafc";
+        }
+
+        // Muestra el patrón haciendo sonar pequeñas ráfagas de la misma canción
+        async function startPattern() {
+            if (isPlayingPattern) return;
+            isPlayingPattern = true;
+            userPattern = [];
+            document.getElementById('game-status').innerText = "¡Presta atención! 👀";
+            document.getElementById('game-status').style.color = "#ffaa00";
+
+            const song = document.getElementById('main-song');
+
+            for (let i = 0; i < currentPattern.length; i++) {
+                stopAllAudio();
+                
+                // Ilumina la onda y reproduce un trozo de la canción
+                highlightWaveVisual(currentPattern[i]);
+                song.play();
+                
+                // Deja sonar la canción por 1 segundo y luego la pausa para la siguiente nota
+                await wait(1000); 
+            }
+
+            stopAllAudio();
+            isPlayingPattern = false;
+            document.getElementById('game-status').innerText = "¡Ahora te toca a ti! Toca en orden 👇";
+            document.getElementById('game-status').style.color = "#00f0ff";
+        }
+
+        function highlightWaveVisual(id) {
+            const row = document.getElementById(`wave-block-${id}`);
+            row.classList.add('glow-active');
+            setTimeout(() => {
+                row.classList.remove('glow-active');
+            }, 600);
+        }
+
+        function userTouch(id) {
+            if (isPlayingPattern) return; 
+            
+            stopAllAudio();
+            highlightWaveVisual(id);
+            userPattern.push(id);
+
+            const currentStep = userPattern.length - 1;
+            const song = document.getElementById('main-song');
+            
+            // Si el niño se equivoca de onda
+            if (userPattern[currentStep] !== currentPattern[currentStep]) {
+                stopAllAudio();
+                
+                // Sonido de rechazo directo
+                const errorSound = document.getElementById('fx-error');
+                errorSound.currentTime = 0;
+                errorSound.play();
+                
+                document.getElementById('game-status').innerText = "¡Oh no! Inténtalo de nuevo 🌟";
+                document.getElementById('game-status').style.color = "#ff4545";
+                userPattern = [];
+                return;
+            }
+
+            // Si va tocando bien, la canción suena un momento
+            song.play();
+            setTimeout(() => {
+                if (!isPlayingPattern && userPattern.length < currentPattern.length) {
+                    song.pause(); // Pausa para esperar el siguiente toque del niño
+                }
+            }, 800);
+
+            // Si completa las 3 ondas correctamente
+            if (userPattern.length === currentPattern.length) {
+                userPattern = [];
+                isPlayingPattern = true;
+                document.getElementById('game-status').innerText = "¡Excelente! ¡Disfruta la obra maestra! 🎉";
+                document.getElementById('game-status').style.color = "#10b981";
+                
+                // Recompensa: Deja correr la canción de forma continua para que la escuchen completa
+                song.play();
+                
+                // Libera el bloqueo después de 5 segundos de música continua
+                setTimeout(() => {
+                    isPlayingPattern = false;
+                }, 5000);
+            }
+        }
+
+        function stopAllAudio() {
+            const song = document.getElementById('main-song');
+            song.pause();
+            song.currentTime = 0; // Regresa la canción al principio para reiniciar limpio
+            
+            const err = document.getElementById('fx-error');
+            err.pause();
+            err.currentTime = 0;
+        }
+
+        function wait(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
